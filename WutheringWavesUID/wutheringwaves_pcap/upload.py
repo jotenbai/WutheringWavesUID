@@ -174,8 +174,9 @@ async def handle_file_list(files: list[UploadFile]) -> ResultModel:
                 tip = (
                     f"❌ {file.filename} 解析失败（Wuthery）：{api_err}\n"
                     "· 版本更新后头几天常见，属 Wuthery 协议未适配，不是机器人故障\n"
-                    "· 可对照 <https://status.wuthery.com/> 与 <https://wuthery.com/import> ；"
-                    "官网同失败则等 Wuthery 恢复后再传\n"
+                    "· 可自行验证：打开状态页 https://status.wuthery.com/ ，"
+                    "或到导入页 https://wuthery.com/import 用同一份文件试传；"
+                    "官网也失败则等 Wuthery 恢复后再传\n"
                     "· 也可先用「分析」更新单个角色本地面板"
                 )
                 fail_msg.append(tip)

@@ -836,8 +836,13 @@
                 modalTitle.textContent = title;
             }
             
-            // 设置消息内容，将换行符转换为HTML换行
-            modalMessage.innerHTML = message.replace(/\n/g, '<br>');
+            // 先转义 HTML，再把换行变成 <br>（避免 Discord 风格 <url> 被当成标签吞掉）
+            const escaped = String(message ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+            modalMessage.innerHTML = escaped.replace(/\n/g, "<br>");
             
             // 显示弹窗
             resultModal.classList.add('show');

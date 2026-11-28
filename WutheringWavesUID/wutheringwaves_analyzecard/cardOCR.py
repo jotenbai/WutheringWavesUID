@@ -568,7 +568,8 @@ async def ocr_results_to_dict(chain_num: int, chek_imgs: list[dict], ocr_results
         "level": re.compile(r"(?i)(?:.*?[LV]?)?\s*?(\d+)"),  # 兼容 "666", "L.9", "L1", "v8", "v.99", "L.V.2"
         "skill_level": re.compile(r".*(?<!\d)(\d+)\s*/\s*\d+"),  # 兼容 1V.9/10、L.10/10、LV.10/1、4 10、4/ 等格式
         "player_info": re.compile(r"玩.名(?:稱)?\s*[:：]?\s*([^\t\r\n]+)"),
-        "uid_info": re.compile(r"(?:特|徵|碼)[^\d]*(\d{9})"),
+        # 勿用单字「特|徵|碼」：会误吃「坎特蕾拉」里的「特」（特蕾拉…特徵碼123456789）
+        "uid_info": re.compile(r"(?:特徵碼|特征码|特徵码|特征碼)[^\d]*(\d{9})"),
         "echo_cut": re.compile(r"([\u4e00-\u9fa5]+)\s*\D*([\d.]+%?)"),  # 分割各个词条与对应数值
         "echo_value": re.compile(
             r"([\u4e00-\u9fa5]+)\s*(?:\d+\s+)?\D*?([\d.]+%?)"
@@ -587,7 +588,7 @@ async def ocr_results_to_dict(chain_num: int, chek_imgs: list[dict], ocr_results
                 final_result["用户信息"]["玩家名称"] = player_match.group(1).strip()
                 # continue  # 避免玩家名称在前被识别为角色名，不使用分割改用剔除
                 del_text = player_match.group(0)
-                uid_save = re.compile(r"(?:特|徵|碼).*").search(del_text)
+                uid_save = re.compile(r"(?:特徵|特征).*").search(del_text)
                 if uid_save:  # 保留意外识别的UID - 玩家名称为空时
                     del_text = del_text.replace(uid_save.group(0), "")
                 line = line.replace(del_text, "")
@@ -657,8 +658,8 @@ async def ocr_results_to_dict(chain_num: int, chek_imgs: list[dict], ocr_results
                     token = token.strip()
                     if not token or is_level_token(token):
                         continue
-                    # 跳过「特徵碼xxxx」粘连块
-                    if re.search(r"(?:特|徵|碼)", token) and re.search(r"\d", token):
+                    # 跳过「特徵碼xxxx」粘连块（勿用单字「特」，见 uid_info）
+                    if re.search(r"(?:特徵|特征)", token) and re.search(r"\d", token):
                         continue
                     name = normalize_char_name(re.sub(r"[0-9A-Za-z]", "", token) or token)
                     if name:
@@ -839,6 +840,9 @@ async def ocr_results_to_dict(chain_num: int, chek_imgs: list[dict], ocr_results
             final_result["装备数据"][f"{idx - 2}"] = None
 
     logger.info(f" [鸣潮][dc卡片识别] 最终提取内容:\n{final_result}")
+    # 无角色名时返回 False，触发头图块换引擎重试（见 async 入口）
+    if not final_result["角色信息"].get("角色名"):
+        return False, final_result
     return True, final_result
 
 
