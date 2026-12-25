@@ -125,6 +125,7 @@ class ReplaceEnemy:
     def __init__(self):
         self.enemyLevel: str | None = None  # 敌人等级
         self.enemyResistance: str | None = None  # 敌人抗性
+        self.enemyDefenseLevel: str | None = None  # 敌人防御级别
 
 
 class ReplaceResult:
@@ -226,6 +227,22 @@ def parse_sonatas(content: str) -> list[Any] | None:
                 type1.append((clean_text, amount))
         return type1
 
+    return None
+
+
+def parse_enemy_defense_level(content: str) -> tuple[str, str] | None:
+    pattern = r"(?:(防御(?:级别|级)?)([1-9])|(防御(?:提高|提升|降低|下降)))"
+    match = re.search(pattern, content)
+    if match:
+        matched_string = match.group(0)
+        if match.group(2):  # 数字匹配：防御1/防御级2/防御级别3...
+            level = int(match.group(2)) - 1  # 将等级转换为0-2范围
+        elif "提高" in match.group(3) or "提升" in match.group(3):
+            level = 2
+        else:  # 降低 / 下降
+            level = 0
+        level = max(0, min(level, 2))
+        return matched_string, str(level)
     return None
 
 
@@ -516,6 +533,12 @@ class ChangeParser:
             self.rr.enemy.enemyResistance = resistance_value
             cont = cont.replace(matched_string, "")
             matched_list.append(matched_string)
+        enemy_defense_level = parse_enemy_defense_level(cont)
+        if enemy_defense_level:
+            matched_string, defense_level_value = enemy_defense_level
+            self.rr.enemy.enemyDefenseLevel = defense_level_value
+            cont = cont.replace(matched_string, "")
+            matched_list.append(matched_string)
 
         return matched_list
 
@@ -662,6 +685,8 @@ async def change_role_detail(
         enemy_detail.enemy_resistance = int(parserResult.enemy.enemyResistance)
     if parserResult.enemy.enemyLevel:
         enemy_detail.enemy_level = int(parserResult.enemy.enemyLevel)
+    if parserResult.enemy.enemyDefenseLevel:
+        enemy_detail.enemy_defense_level = int(parserResult.enemy.enemyDefenseLevel)
 
     return role_detail, parser.get_matched_content()
 
